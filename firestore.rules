@@ -1,0 +1,299 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        ('email_verified' in request.auth.token &&
+         request.auth.token.email_verified == true &&
+         'email' in request.auth.token &&
+         request.auth.token.email == 'souravsanyal58231@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Validation Helpers
+    function isValidAdmin(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidMemberRequest(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.applicantName is string && data.applicantName.size() >= 2 && data.applicantName.size() <= 80 &&
+             data.applicantEmail is string && data.applicantEmail.size() >= 3 && data.applicantEmail.size() <= 120 &&
+             data.circle is string && data.circle.size() >= 2 && data.circle.size() <= 50 &&
+             data.specialty is string && data.specialty.size() >= 2 && data.specialty.size() <= 100 &&
+             data.motivation is string && data.motivation.size() >= 5 && data.motivation.size() <= 400 &&
+             data.status in ['pending', 'approved', 'declined'] &&
+             (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 250)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMember(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80 &&
+             data.circle is string && data.circle.size() >= 2 && data.circle.size() <= 50 &&
+             data.roleTitle is string && data.roleTitle.size() >= 2 && data.roleTitle.size() <= 50 &&
+             data.specialty is string && data.specialty.size() >= 2 && data.specialty.size() <= 100 &&
+             data.bio is string && data.bio.size() <= 400 &&
+             data.cityArea is string && data.cityArea.size() <= 80 &&
+             data.visibility == 'club' &&
+             data.status in ['active', 'alumni'] &&
+             data.joinedAt is timestamp && data.joinedAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidClubSpot(data) {
+      return data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+             data.category is string && data.category.size() >= 2 && data.category.size() <= 40 &&
+             data.address is string && data.address.size() >= 3 && data.address.size() <= 150 &&
+             data.description is string && data.description.size() <= 400 &&
+             data.meetingSchedule is string && data.meetingSchedule.size() >= 2 && data.meetingSchedule.size() <= 100 &&
+             data.latitude is number && data.latitude >= -90 && data.latitude <= 90 &&
+             data.longitude is number && data.longitude >= -180 && data.longitude <= 180 &&
+             data.capacity is int && data.capacity >= 1 && data.capacity <= 5000 &&
+             data.amenities is list && data.amenities.size() <= 10 &&
+             (data.amenities.size() == 0 || data.amenities[0] is string) &&
+             data.visibility == 'club' &&
+             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidEvent(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 100 &&
+             data.category is string && data.category.size() >= 2 && data.category.size() <= 40 &&
+             data.description is string && data.description.size() >= 5 && data.description.size() <= 800 &&
+             data.spotId is string && data.spotId.size() >= 1 && data.spotId.size() <= 128 &&
+             data.spotName is string && data.spotName.size() >= 2 && data.spotName.size() <= 80 &&
+             data.hostName is string && data.hostName.size() >= 2 && data.hostName.size() <= 80 &&
+             data.eventDateMillis is int && data.eventDateMillis > 0 &&
+             data.dateLabel is string && data.dateLabel.size() >= 2 && data.dateLabel.size() <= 60 &&
+             data.capacity is int && data.capacity >= 1 && data.capacity <= 5000 &&
+             data.registeredCount is int && data.registeredCount >= 0 && data.registeredCount <= data.capacity &&
+             data.status in ['upcoming', 'completed', 'cancelled'] &&
+             data.visibility == 'club' &&
+             data.coverKey is string && data.coverKey.size() <= 80 &&
+             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRegistration(data) {
+      return data.eventId is string && data.eventId.size() >= 1 && data.eventId.size() <= 128 &&
+             data.eventTitle is string && data.eventTitle.size() >= 2 && data.eventTitle.size() <= 100 &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.attendeeName is string && data.attendeeName.size() >= 2 && data.attendeeName.size() <= 80 &&
+             data.attendeeEmail is string && data.attendeeEmail.size() >= 3 && data.attendeeEmail.size() <= 120 &&
+             data.guestCount is int && data.guestCount >= 1 && data.guestCount <= 5 &&
+             data.status in ['registered', 'checked_in'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidGalleryItem(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 100 &&
+             data.caption is string && data.caption.size() <= 300 &&
+             data.mediaType in ['photo', 'video'] &&
+             data.mediaKey is string && data.mediaKey.size() <= 80 &&
+             data.mediaUrl is string && data.mediaUrl.size() <= 500 &&
+             data.eventTitle is string && data.eventTitle.size() >= 2 && data.eventTitle.size() <= 100 &&
+             data.activityDate is string && data.activityDate.size() >= 2 && data.activityDate.size() <= 40 &&
+             data.photographerName is string && data.photographerName.size() >= 2 && data.photographerName.size() <= 80 &&
+             data.durationLabel is string && data.durationLabel.size() <= 20 &&
+             data.visibility == 'club' &&
+             data.uploadedBy is string && data.uploadedBy.size() >= 1 && data.uploadedBy.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // 1. Admins
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+                       isValidId(uid) &&
+                       incoming().keys().hasAll(['userId', 'email', 'displayName', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'email', 'displayName', 'createdAt']) &&
+                       isValidAdmin(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(uid) &&
+                       isValidAdmin(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName']);
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    // 2. Member Requests (contains applicant email PII -> restricted to owner & admin)
+    match /member_requests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+                       isValidId(requestId) &&
+                       incoming().keys().hasAll(['userId', 'applicantName', 'applicantEmail', 'circle', 'specialty', 'motivation', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'applicantName', 'applicantEmail', 'circle', 'specialty', 'motivation', 'status', 'adminNote', 'createdAt', 'updatedAt']) &&
+                       isValidMemberRequest(incoming()) &&
+                       (
+                         (incoming().userId == request.auth.uid && request.auth.uid == requestId && incoming().status == 'pending' && !('adminNote' in incoming())) ||
+                         isAdmin()
+                       );
+      allow update: if isSignedIn() &&
+                       isValidId(requestId) &&
+                       isValidMemberRequest(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt'])) ||
+                         (existing().userId == request.auth.uid &&
+                          existing().status == 'declined' &&
+                          incoming().status == 'pending' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['applicantName', 'circle', 'specialty', 'motivation', 'status', 'updatedAt']))
+                       );
+      allow delete: if isSignedIn() && isValidId(requestId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    // 3. Approved Club Member Directory (public-to-club fields only, zero PII)
+    match /members/{memberId} {
+      allow get: if isSignedIn() && isValidId(memberId) && (existing().visibility == 'club' || isAdmin());
+      allow list: if isSignedIn() && (existing().visibility == 'club' || isAdmin());
+      allow create: if isAdmin() &&
+                       isValidId(memberId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'circle', 'roleTitle', 'specialty', 'bio', 'cityArea', 'visibility', 'status', 'joinedAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'circle', 'roleTitle', 'specialty', 'bio', 'cityArea', 'visibility', 'status', 'joinedAt', 'updatedAt']) &&
+                       isValidMember(incoming());
+      allow update: if isSignedIn() &&
+                       isValidId(memberId) &&
+                       isValidMember(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().joinedAt == existing().joinedAt &&
+                       (
+                         (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'circle', 'roleTitle', 'specialty', 'bio', 'cityArea', 'status', 'updatedAt'])) ||
+                         (existing().userId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'specialty', 'bio', 'cityArea', 'updatedAt']))
+                       );
+      allow delete: if isAdmin() && isValidId(memberId);
+    }
+
+    // 4. Club Meeting Spots
+    match /club_spots/{spotId} {
+      allow get: if isSignedIn() && isValidId(spotId) && (existing().visibility == 'club' || isAdmin());
+      allow list: if isSignedIn() && (existing().visibility == 'club' || isAdmin());
+      allow create: if isAdmin() &&
+                       isValidId(spotId) &&
+                       incoming().keys().hasAll(['name', 'category', 'address', 'description', 'meetingSchedule', 'latitude', 'longitude', 'capacity', 'amenities', 'visibility', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['name', 'category', 'address', 'description', 'meetingSchedule', 'latitude', 'longitude', 'capacity', 'amenities', 'visibility', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().createdBy == request.auth.uid &&
+                       isValidClubSpot(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(spotId) &&
+                       isValidClubSpot(incoming()) &&
+                       incoming().createdBy == existing().createdBy &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'address', 'description', 'meetingSchedule', 'latitude', 'longitude', 'capacity', 'amenities', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(spotId);
+    }
+
+    // 5. Cultural Club Events
+    match /events/{eventId} {
+      allow get: if isSignedIn() && isValidId(eventId) && (existing().visibility == 'club' || isAdmin());
+      allow list: if isSignedIn() && (existing().visibility == 'club' || isAdmin());
+      allow create: if isAdmin() &&
+                       isValidId(eventId) &&
+                       incoming().keys().hasAll(['title', 'category', 'description', 'spotId', 'spotName', 'hostName', 'eventDateMillis', 'dateLabel', 'capacity', 'registeredCount', 'status', 'visibility', 'coverKey', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'category', 'description', 'spotId', 'spotName', 'hostName', 'eventDateMillis', 'dateLabel', 'capacity', 'registeredCount', 'status', 'visibility', 'coverKey', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().createdBy == request.auth.uid &&
+                       isValidEvent(incoming()) &&
+                       exists(/databases/$(database)/documents/club_spots/$(incoming().spotId));
+      allow update: if isSignedIn() &&
+                       isValidId(eventId) &&
+                       isValidEvent(incoming()) &&
+                       incoming().createdBy == existing().createdBy &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'description', 'spotId', 'spotName', 'hostName', 'eventDateMillis', 'dateLabel', 'capacity', 'registeredCount', 'status', 'coverKey', 'updatedAt'])) ||
+                         (existing().status == 'upcoming' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['registeredCount', 'updatedAt']) &&
+                          (
+                            (incoming().registeredCount == existing().registeredCount + 1 &&
+                             existsAfter(/databases/$(database)/documents/event_registrations/$(eventId + '_' + request.auth.uid))) ||
+                            (incoming().registeredCount == existing().registeredCount - 1 &&
+                             !existsAfter(/databases/$(database)/documents/event_registrations/$(eventId + '_' + request.auth.uid)))
+                          ))
+                       );
+      allow delete: if isAdmin() && isValidId(eventId);
+    }
+
+    // 6. Event Registrations (contains attendee email PII -> restricted to owner & admin)
+    match /event_registrations/{registrationId} {
+      allow get: if isSignedIn() && isValidId(registrationId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+                       isValidId(registrationId) &&
+                       registrationId == (incoming().eventId + '_' + incoming().userId) &&
+                       incoming().keys().hasAll(['eventId', 'eventTitle', 'userId', 'attendeeName', 'attendeeEmail', 'guestCount', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['eventId', 'eventTitle', 'userId', 'attendeeName', 'attendeeEmail', 'guestCount', 'status', 'createdAt', 'updatedAt']) &&
+                       isValidRegistration(incoming()) &&
+                       ((incoming().userId == request.auth.uid && incoming().status == 'registered') || isAdmin()) &&
+                       exists(/databases/$(database)/documents/events/$(incoming().eventId));
+      allow update: if isSignedIn() &&
+                       isValidId(registrationId) &&
+                       isValidRegistration(incoming()) &&
+                       incoming().eventId == existing().eventId &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'guestCount', 'updatedAt'])) ||
+                         (existing().userId == request.auth.uid &&
+                          existing().status == 'registered' &&
+                          incoming().status == 'registered' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['guestCount', 'updatedAt']))
+                       );
+      allow delete: if isSignedIn() && isValidId(registrationId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    // 7. Past Activity Photo & Video Galleries
+    match /gallery_items/{itemId} {
+      allow get: if isSignedIn() && isValidId(itemId) && (existing().visibility == 'club' || isAdmin());
+      allow list: if isSignedIn() && (existing().visibility == 'club' || isAdmin());
+      allow create: if isSignedIn() &&
+                       isValidId(itemId) &&
+                       incoming().keys().hasAll(['title', 'caption', 'mediaType', 'mediaKey', 'mediaUrl', 'eventTitle', 'activityDate', 'photographerName', 'durationLabel', 'visibility', 'uploadedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'caption', 'mediaType', 'mediaKey', 'mediaUrl', 'eventTitle', 'activityDate', 'photographerName', 'durationLabel', 'visibility', 'uploadedBy', 'createdAt', 'updatedAt']) &&
+                       isValidGalleryItem(incoming()) &&
+                       (incoming().uploadedBy == request.auth.uid || isAdmin());
+      allow update: if isAdmin() &&
+                       isValidId(itemId) &&
+                       isValidGalleryItem(incoming()) &&
+                       incoming().uploadedBy == existing().uploadedBy &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'caption', 'eventTitle', 'activityDate', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(itemId) && (existing().uploadedBy == request.auth.uid || isAdmin());
+    }
+  }
+}

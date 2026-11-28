@@ -1,0 +1,166 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized cultural club administrator record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the administrator" },
+        "email": { "type": "string", "description": "Administrator verified email" },
+        "displayName": { "type": "string", "description": "Administrator display name" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when admin access was granted" }
+      },
+      "required": ["userId", "email", "displayName", "createdAt"]
+    },
+    "MemberRequest": {
+      "title": "MemberRequest",
+      "description": "Membership application awaiting admin review.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Applicant Firebase Auth UID" },
+        "applicantName": { "type": "string", "description": "Applicant full name" },
+        "applicantEmail": { "type": "string", "description": "Applicant email (PII restricted to owner and admin)" },
+        "circle": { "type": "string", "description": "Cultural interest circle" },
+        "specialty": { "type": "string", "description": "Artistic or cultural specialty" },
+        "motivation": { "type": "string", "description": "Why the applicant wants to join the club" },
+        "status": { "type": "string", "enum": ["pending", "approved", "declined"], "description": "Review status" },
+        "adminNote": { "type": "string", "description": "Optional note from admin reviewer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server submission timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp" }
+      },
+      "required": ["userId", "applicantName", "applicantEmail", "circle", "specialty", "motivation", "status", "createdAt", "updatedAt"]
+    },
+    "ClubMember": {
+      "title": "ClubMember",
+      "description": "Approved cultural club member public directory profile (no PII).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Member Firebase Auth UID or roster ID" },
+        "displayName": { "type": "string", "description": "Public member display name" },
+        "circle": { "type": "string", "description": "Cultural circle" },
+        "roleTitle": { "type": "string", "description": "Club role title" },
+        "specialty": { "type": "string", "description": "Craft, instrument, or cultural focus" },
+        "bio": { "type": "string", "description": "Short member bio" },
+        "cityArea": { "type": "string", "description": "Neighborhood or city area" },
+        "visibility": { "type": "string", "enum": ["club"], "description": "Club-wide visibility flag" },
+        "status": { "type": "string", "enum": ["active", "alumni"], "description": "Membership status" },
+        "joinedAt": { "type": "string", "format": "date-time", "description": "Server join timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp" }
+      },
+      "required": ["userId", "displayName", "circle", "roleTitle", "specialty", "bio", "cityArea", "visibility", "status", "joinedAt", "updatedAt"]
+    },
+    "ClubSpot": {
+      "title": "ClubSpot",
+      "description": "Cultural club meeting spot displayed on the interactive map.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Meeting venue name" },
+        "category": { "type": "string", "description": "Venue type (Pavilion, Studio, Amphitheater, Lounge)" },
+        "address": { "type": "string", "description": "Street address or campus landmark" },
+        "description": { "type": "string", "description": "Details about the meeting space" },
+        "meetingSchedule": { "type": "string", "description": "Regular club meetup hours" },
+        "latitude": { "type": "number", "description": "WGS84 latitude" },
+        "longitude": { "type": "number", "description": "WGS84 longitude" },
+        "capacity": { "type": "integer", "description": "Maximum capacity" },
+        "amenities": { "type": "array", "description": "Available venue amenities" },
+        "visibility": { "type": "string", "enum": ["club"], "description": "Club-wide visibility flag" },
+        "createdBy": { "type": "string", "description": "Creator admin UID" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp" }
+      },
+      "required": ["name", "category", "address", "description", "meetingSchedule", "latitude", "longitude", "capacity", "amenities", "visibility", "createdBy", "createdAt", "updatedAt"]
+    },
+    "ClubEvent": {
+      "title": "ClubEvent",
+      "description": "Cultural club event with meeting spot reference and registration count.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Event title" },
+        "category": { "type": "string", "description": "Event category" },
+        "description": { "type": "string", "description": "Event overview" },
+        "spotId": { "type": "string", "description": "Referenced club_spots document ID" },
+        "spotName": { "type": "string", "description": "Display name of the meeting spot" },
+        "hostName": { "type": "string", "description": "Event organizer name" },
+        "eventDateMillis": { "type": "integer", "description": "Event timestamp in epoch milliseconds" },
+        "dateLabel": { "type": "string", "description": "Formatted display date and time" },
+        "capacity": { "type": "integer", "description": "Maximum attendee capacity" },
+        "registeredCount": { "type": "integer", "description": "Current confirmed registrations" },
+        "status": { "type": "string", "enum": ["upcoming", "completed", "cancelled"], "description": "Event lifecycle state" },
+        "visibility": { "type": "string", "enum": ["club"], "description": "Club-wide visibility flag" },
+        "coverKey": { "type": "string", "description": "Cover visual key or image URL" },
+        "createdBy": { "type": "string", "description": "Creator admin UID" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp" }
+      },
+      "required": ["title", "category", "description", "spotId", "spotName", "hostName", "eventDateMillis", "dateLabel", "capacity", "registeredCount", "status", "visibility", "coverKey", "createdBy", "createdAt", "updatedAt"]
+    },
+    "EventRegistration": {
+      "title": "EventRegistration",
+      "description": "Member RSVP and check-in record for a cultural event.",
+      "type": "object",
+      "properties": {
+        "eventId": { "type": "string", "description": "Event document ID" },
+        "eventTitle": { "type": "string", "description": "Event title snapshot" },
+        "userId": { "type": "string", "description": "Registered member UID" },
+        "attendeeName": { "type": "string", "description": "Attendee display name" },
+        "attendeeEmail": { "type": "string", "description": "Attendee email (PII restricted to owner and admin)" },
+        "guestCount": { "type": "integer", "description": "Number of seats reserved (1-5)" },
+        "status": { "type": "string", "enum": ["registered", "checked_in"], "description": "Attendance status" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server registration timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp" }
+      },
+      "required": ["eventId", "eventTitle", "userId", "attendeeName", "attendeeEmail", "guestCount", "status", "createdAt", "updatedAt"]
+    },
+    "GalleryItem": {
+      "title": "GalleryItem",
+      "description": "Photo or video item from a past cultural club activity.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Gallery item title" },
+        "caption": { "type": "string", "description": "Story or description of the moment" },
+        "mediaType": { "type": "string", "enum": ["photo", "video"], "description": "Media format" },
+        "mediaKey": { "type": "string", "description": "Bundled drawable asset key if applicable" },
+        "mediaUrl": { "type": "string", "description": "Remote media URL or local content URI" },
+        "eventTitle": { "type": "string", "description": "Associated past event name" },
+        "activityDate": { "type": "string", "description": "Activity date label" },
+        "photographerName": { "type": "string", "description": "Contributor attribution" },
+        "durationLabel": { "type": "string", "description": "Video duration label if video" },
+        "visibility": { "type": "string", "enum": ["club"], "description": "Club-wide visibility flag" },
+        "uploadedBy": { "type": "string", "description": "Uploader UID" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp" }
+      },
+      "required": ["title", "caption", "mediaType", "mediaKey", "mediaUrl", "eventTitle", "activityDate", "photographerName", "durationLabel", "visibility", "uploadedBy", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin role registry"
+    },
+    "/member_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/MemberRequest" },
+      "description": "Pending, approved, and declined membership requests"
+    },
+    "/members/{memberId}": {
+      "schema": { "$ref": "#/entities/ClubMember" },
+      "description": "Approved cultural club member directory"
+    },
+    "/club_spots/{spotId}": {
+      "schema": { "$ref": "#/entities/ClubSpot" },
+      "description": "Cultural club meeting spots with map coordinates"
+    },
+    "/events/{eventId}": {
+      "schema": { "$ref": "#/entities/ClubEvent" },
+      "description": "Cultural club upcoming and past events"
+    },
+    "/event_registrations/{registrationId}": {
+      "schema": { "$ref": "#/entities/EventRegistration" },
+      "description": "Per-user event RSVP and check-in records"
+    },
+    "/gallery_items/{itemId}": {
+      "schema": { "$ref": "#/entities/GalleryItem" },
+      "description": "Photo and video gallery for past club activities"
+    }
+  }
+}

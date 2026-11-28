@@ -1,0 +1,8 @@
+{
+  "name": "Amader Club",
+  "description": "Cultural club member directory, event management, admin approval dashboard, past activity photo and video galleries, and interactive meeting spot map.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
